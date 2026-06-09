@@ -1,0 +1,1106 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Poppins:wght@300;400;500;600;700;800&display=swap');
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    font-family: 'Inter', 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: #fff;
+    overflow-x: hidden;
+    min-height: 100vh;
+    background: #020B2D;
+}
+
+/* ============================================================
+   Background — Split Day/Night
+   ============================================================ */
+.weather-scene {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 0;
+    overflow: hidden;
+    background: linear-gradient(135deg,
+        #e6671e 0%,
+        #d4601a 10%,
+        #c04010 20%,
+        #8a2040 35%,
+        #3a1a5e 50%,
+        #1a1a5e 65%,
+        #0a0a3e 80%,
+        #020b2d 100%
+    );
+}
+
+/* Sun — left side, warm golden */
+.scene-sun {
+    position: absolute;
+    top: 14%;
+    left: 10%;
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 45% 50%, #fff7b0 0%, #ffdd44 25%, #ff9e45 55%, #e06010 80%, transparent 100%);
+    box-shadow:
+        0 0 80px 40px rgba(255,158,69,0.5),
+        0 0 180px 100px rgba(255,158,69,0.2),
+        0 0 300px 150px rgba(255,158,69,0.1);
+    animation: sunPulse 5s ease-in-out infinite;
+}
+
+@keyframes sunPulse {
+    0%, 100% { transform: scale(1); box-shadow: 0 0 80px 40px rgba(255,158,69,0.5); }
+    50% { transform: scale(1.05); box-shadow: 0 0 100px 50px rgba(255,158,69,0.6); }
+}
+
+/* Stars scattered across sky */
+.scene-stars {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+        radial-gradient(1.5px 1.5px at 10% 15%, rgba(255,255,255,0.7) 100%, transparent),
+        radial-gradient(1px 1px at 20% 8%, rgba(255,255,255,0.6) 100%, transparent),
+        radial-gradient(1px 1px at 30% 25%, rgba(255,255,255,0.5) 100%, transparent),
+        radial-gradient(1.5px 1.5px at 45% 12%, rgba(255,255,255,0.6) 100%, transparent),
+        radial-gradient(1px 1px at 55% 20%, rgba(255,255,255,0.5) 100%, transparent),
+        radial-gradient(1px 1px at 65% 8%, rgba(255,255,255,0.4) 100%, transparent),
+        radial-gradient(1.5px 1.5px at 75% 18%, rgba(255,255,255,0.5) 100%, transparent),
+        radial-gradient(1px 1px at 85% 10%, rgba(255,255,255,0.4) 100%, transparent),
+        radial-gradient(1px 1px at 92% 22%, rgba(255,255,255,0.5) 100%, transparent),
+        radial-gradient(1px 1px at 8% 30%, rgba(255,255,255,0.3) 100%, transparent),
+        radial-gradient(1px 1px at 25% 35%, rgba(255,255,255,0.3) 100%, transparent),
+        radial-gradient(1.5px 1.5px at 40% 28%, rgba(255,255,255,0.4) 100%, transparent),
+        radial-gradient(1px 1px at 50% 32%, rgba(255,255,255,0.3) 100%, transparent),
+        radial-gradient(1px 1px at 70% 30%, rgba(255,255,255,0.3) 100%, transparent),
+        radial-gradient(1px 1px at 80% 35%, rgba(255,255,255,0.3) 100%, transparent),
+        radial-gradient(1px 1px at 95% 28%, rgba(255,255,255,0.3) 100%, transparent);
+    animation: twinkle 4s ease-in-out infinite alternate;
+}
+
+@keyframes twinkle {
+    0% { opacity: 0.4; }
+    100% { opacity: 0.9; }
+}
+
+/* Crescent Moon — right side, large, realistic */
+.scene-moon {
+    position: absolute;
+    top: 8%;
+    right: 10%;
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 55% 45%, #fff8e0 0%, #f0e0c0 60%, #e8d4a0 100%);
+    box-shadow:
+        0 0 30px 15px rgba(255,248,224,0.15),
+        0 0 80px 40px rgba(255,248,224,0.08);
+    animation: moonGlow 4s ease-in-out infinite;
+}
+
+.scene-moon::after {
+    content: '';
+    position: absolute;
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    background: #0a0a3e;
+    transform: translate(22px, -10px);
+}
+
+@keyframes moonGlow {
+    0%, 100% { box-shadow: 0 0 30px 15px rgba(255,248,224,0.15), 0 0 80px 40px rgba(255,248,224,0.08); }
+    50% { box-shadow: 0 0 45px 25px rgba(255,248,224,0.25), 0 0 100px 50px rgba(255,248,224,0.12); }
+}
+
+/* ============================================================
+   Glassmorphism System
+   ============================================================ */
+.glass {
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 20px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+}
+
+.glass-premium {
+    background: rgba(255, 255, 255, 0.06);
+    backdrop-filter: blur(30px);
+    -webkit-backdrop-filter: blur(30px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 24px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.35);
+}
+
+.glass-btn {
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 30px;
+    color: #fff;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.glass-btn:hover {
+    background: rgba(255, 255, 255, 0.15);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+}
+
+/* ============================================================
+   Dashboard Overlay
+   ============================================================ */
+.dashboard-overlay {
+    position: relative;
+    z-index: 10;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 90px 24px 50px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    min-height: 100vh;
+}
+
+/* ============================================================
+   Floating Header
+   ============================================================ */
+.floating-header {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 20px 28px;
+}
+
+.fl-logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.fl-logo-icon {
+    width: 34px;
+    height: 34px;
+    stroke: #fff;
+    fill: none;
+    filter: drop-shadow(0 2px 10px rgba(0,0,0,0.2));
+}
+
+.fl-logo-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+.fl-logo-brand {
+    font-size: 1.5rem;
+    font-weight: 700;
+    font-family: 'Poppins', sans-serif;
+    letter-spacing: -0.5px;
+    text-shadow: 0 2px 20px rgba(0,0,0,0.2);
+    line-height: 1.2;
+}
+
+.fl-logo-sub {
+    display: none;
+    font-size: 0.72rem;
+    color: rgba(255,255,255,0.5);
+    font-weight: 400;
+    letter-spacing: 0.2px;
+}
+
+@media (min-width: 720px) { .fl-logo-sub { display: block; } }
+
+.fl-location {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    font-size: 0.85rem;
+    font-family: 'Inter', sans-serif;
+    font-weight: 500;
+    background: rgba(255,255,255,0.08);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 999px;
+    color: #fff;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+}
+
+.fl-location:hover {
+    background: rgba(255,255,255,0.15);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+}
+
+.fl-location svg { width: 16px; height: 16px; }
+
+@media (max-width: 600px) {
+    .fl-location span { display: none; }
+    .fl-location { padding: 10px; }
+}
+
+/* ============================================================
+   Greeting — Centered
+   ============================================================ */
+.greeting {
+    text-align: center;
+    padding: 32px 0 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+}
+
+.greeting-text {
+    font-size: 2.6rem;
+    font-weight: 600;
+    font-family: 'Inter', sans-serif;
+    letter-spacing: -0.5px;
+    text-shadow: 0 2px 40px rgba(0,0,0,0.35);
+    line-height: 1.2;
+    background: linear-gradient(135deg, #ffffff 0%, rgba(255,255,255,0.85) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.greeting-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.greet-accent {
+    display: inline-block;
+    font-size: 1.8rem;
+    font-weight: 300;
+    color: rgba(255,255,255,0.35);
+    vertical-align: middle;
+    line-height: 1;
+}
+
+/* ============================================================
+   SkyBunny — Animated Rabbit Mascot
+   ============================================================ */
+.skybunny {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    margin-left: 4px;
+}
+
+.skybunny-body {
+    position: relative;
+    width: 48px;
+    height: 54px;
+    animation: bunnyFloat 3s ease-in-out infinite;
+    filter: drop-shadow(0 4px 20px rgba(77,166,255,0.2));
+}
+
+@keyframes bunnyFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+}
+
+.skybunny-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+/* Ear wiggle */
+.bunny-ear {
+    transform-origin: bottom center;
+    transition: transform 0.3s ease;
+}
+
+.skybunny:hover .left-ear {
+    animation: earWiggle 0.6s ease-in-out;
+}
+
+@keyframes earWiggle {
+    0%, 100% { transform: rotate(-8deg); }
+    25% { transform: rotate(-18deg); }
+    50% { transform: rotate(-3deg); }
+    75% { transform: rotate(-12deg); }
+}
+
+/* Blink animation */
+.bunny-eye {
+    transform-origin: center;
+    animation: blink 4s ease-in-out infinite;
+}
+
+@keyframes blink {
+    0%, 96%, 100% { transform: scaleY(1); }
+    98% { transform: scaleY(0.1); }
+}
+
+/* Hover glow */
+.skybunny-body::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(77,166,255,0.15) 0%, transparent 70%);
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    pointer-events: none;
+}
+
+.skybunny:hover .skybunny-body::after {
+    opacity: 1;
+}
+
+/* Speech Bubble */
+.skybunny-speech {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%) scale(0.9);
+    background: rgba(255,255,255,0.1);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 16px;
+    padding: 8px 14px;
+    font-size: 0.75rem;
+    font-family: 'Inter', sans-serif;
+    color: rgba(255,255,255,0.85);
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+    z-index: 10;
+}
+
+.skybunny-speech::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border: 6px solid transparent;
+    border-top-color: rgba(255,255,255,0.1);
+}
+
+.skybunny:hover .skybunny-speech {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+}
+
+/* Accessory */
+.skybunny-accessory {
+    position: absolute;
+    bottom: 8px;
+    right: -2px;
+    font-size: 0.85rem;
+    animation: accessoryBob 2s ease-in-out infinite;
+    pointer-events: none;
+    line-height: 1;
+}
+
+@keyframes accessoryBob {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-3px) rotate(5deg); }
+}
+
+/* Sunglasses overlay hides eyes when active */
+#bunnySunglasses {
+    pointer-events: none;
+}
+
+/* Night Z's */
+.bunny-z {
+    animation: zFloat 2.5s ease-in-out infinite;
+}
+.bunny-z:nth-child(2) { animation-delay: 0.4s; }
+.bunny-z:nth-child(3) { animation-delay: 0.8s; }
+
+@keyframes zFloat {
+    0%, 100% { transform: translate(0, 0); opacity: 0; }
+    50% { opacity: 0.6; }
+    100% { transform: translate(8px, -12px); opacity: 0; }
+}
+
+/* Sleep mode */
+.skybunny.sleep .bunny-eye {
+    animation: none;
+}
+
+.skybunny.sleep .bunny-eye ellipse {
+    fill: #2d2d44;
+    ry: 1.5;
+}
+
+@keyframes sleepBreath {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.03); }
+}
+
+.skybunny.sleep .skybunny-body {
+    animation: sleepBreath 3s ease-in-out infinite;
+}
+
+.greeting-date {
+    font-size: 0.8rem;
+    color: rgba(255,255,255,0.4);
+    margin-top: 10px;
+    letter-spacing: 0.3px;
+    font-weight: 400;
+    font-family: 'Inter', sans-serif;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.greeting-date .dot {
+    display: inline-block;
+    width: 3px; height: 3px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.25);
+}
+
+/* ============================================================
+   Search Bar — Centered
+   ============================================================ */
+.search-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 6px 6px 22px;
+    border-radius: 999px;
+    transition: box-shadow 0.3s ease, border-color 0.3s ease;
+    max-width: 580px;
+    width: 100%;
+    margin: 0 auto;
+}
+
+.search-bar:focus-within {
+    border-color: rgba(77,166,255,0.4);
+    box-shadow: 0 0 0 3px rgba(77,166,255,0.08), 0 8px 32px rgba(0,0,0,0.25);
+}
+
+.search-bar input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    padding: 14px 0;
+    font-size: 1rem;
+    font-family: 'Inter', sans-serif;
+    color: #fff;
+    outline: none;
+    min-width: 0;
+}
+
+.search-bar input::placeholder { color: rgba(255,255,255,0.35); }
+
+.btn-primary {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 999px;
+    padding: 12px 28px;
+    font-size: 0.9rem;
+    font-family: 'Inter', sans-serif;
+    font-weight: 500;
+    color: #fff;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    white-space: nowrap;
+}
+
+.btn-primary:hover { background: rgba(255,255,255,0.18); transform: translateY(-1px); }
+
+.recent-searches {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.recent-tag {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 20px;
+    padding: 5px 14px;
+    font-size: 0.8rem;
+    font-family: 'Inter', sans-serif;
+    color: rgba(255,255,255,0.55);
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.recent-tag:hover { background: rgba(255,255,255,0.12); transform: translateY(-1px); }
+
+.error-message {
+    padding: 14px 20px;
+    margin-top: 8px;
+    border-radius: 16px;
+    background: rgba(231,76,60,0.15);
+    border: 1px solid rgba(231,76,60,0.2);
+    font-size: 0.85rem;
+    animation: shake 0.4s ease;
+}
+
+@keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
+}
+
+.loading-spinner {
+    display: flex;
+    justify-content: center;
+    padding: 30px;
+}
+
+.spinner {
+    width: 38px; height: 38px;
+    border: 3px solid rgba(255,255,255,0.06);
+    border-top-color: rgba(255,255,255,0.4);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.hidden { display: none !important; }
+
+/* ============================================================
+   Hero Weather Card — Centered
+   ============================================================ */
+.weather-card {
+    padding: 32px 36px;
+    border-radius: 30px;
+    animation: fadeUp 0.7s ease;
+    max-width: 520px;
+    margin: 0 auto;
+    width: 100%;
+}
+
+@keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.wc-location {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.92rem;
+    color: rgba(255,255,255,0.6);
+    margin-bottom: 14px;
+}
+
+.wc-location svg { width: 14px; height: 14px; }
+
+.wc-body {
+    display: flex;
+    align-items: center;
+    gap: 32px;
+}
+
+.wc-emoji {
+    font-size: 5rem;
+    line-height: 1;
+    filter: drop-shadow(0 4px 25px rgba(255,255,255,0.12));
+    animation: float 3.5s ease-in-out infinite;
+}
+
+@keyframes float {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-7px); }
+}
+
+.wc-temp-group {
+    display: flex;
+    align-items: flex-start;
+}
+
+.wc-temp {
+    font-size: 3.8rem;
+    font-weight: 700;
+    font-family: 'Poppins', sans-serif;
+    line-height: 1;
+    letter-spacing: -2px;
+}
+
+.wc-temp-unit {
+    font-size: 1.8rem;
+    font-weight: 600;
+    margin-top: 6px;
+    color: rgba(255,255,255,0.5);
+}
+
+.wc-condition {
+    font-size: 1.05rem;
+    color: rgba(255,255,255,0.65);
+    margin-top: 4px;
+}
+
+.wc-feels {
+    font-size: 0.85rem;
+    color: rgba(255,255,255,0.4);
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.wc-feels span { color: rgba(255,255,255,0.6); font-weight: 500; }
+
+@media (max-width: 600px) {
+    .weather-card { padding: 22px; max-width: 100%; }
+    .wc-body { flex-direction: column; align-items: center; text-align: center; }
+    .wc-temp { font-size: 3rem; }
+    .wc-temp-group { justify-content: center; }
+    .wc-feels { justify-content: center; }
+    .wc-emoji { font-size: 3.8rem; }
+}
+
+/* ============================================================
+   Metrics Row — 4 Equal Cards
+   ============================================================ */
+.metrics-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+}
+
+.metric-card {
+    padding: 20px 22px;
+    border-radius: 20px;
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    cursor: default;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.metric-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.3);
+}
+
+.metric-icon {
+    width: 46px; height: 46px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 10px;
+}
+
+.metric-icon svg { width: 22px; height: 22px; }
+
+.metric-label {
+    font-size: 0.75rem;
+    color: rgba(255,255,255,0.45);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 500;
+}
+
+.metric-value {
+    font-size: 1.4rem;
+    font-weight: 700;
+    font-family: 'Poppins', sans-serif;
+    margin-top: 3px;
+}
+
+@media (max-width: 780px) {
+    .metrics-row { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 420px) {
+    .metric-card { padding: 14px 16px; }
+    .metric-value { font-size: 1.1rem; }
+}
+
+/* ============================================================
+   Section Common
+   ============================================================ */
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.section-header h3 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    font-family: 'Poppins', sans-serif;
+}
+
+.section-link {
+    font-size: 0.82rem;
+    color: #4dd4be;
+    text-decoration: none;
+    font-weight: 500;
+    transition: color 0.3s;
+}
+
+.section-link:hover { color: #7aefe0; }
+
+.grid-2col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+@media (max-width: 780px) { .grid-2col { grid-template-columns: 1fr; } }
+
+/* ============================================================
+   Forecast Section
+   ============================================================ */
+.forecast-section, .sunmoon-section, .aqi-section, .trend-section, .rainfall-section {
+    padding: 24px;
+    border-radius: 24px;
+}
+
+.forecast-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+}
+
+.forecast-col {
+    text-align: center;
+    padding: 14px 6px;
+    border-radius: 16px;
+    transition: all 0.3s ease;
+}
+
+.forecast-col:hover {
+    background: rgba(255,255,255,0.05);
+    transform: translateY(-3px);
+}
+
+.forecast-col .day {
+    font-size: 0.85rem;
+    color: rgba(255,255,255,0.45);
+    font-weight: 500;
+    margin-bottom: 8px;
+}
+
+.forecast-col .emoji {
+    font-size: 2rem;
+    display: block;
+    margin-bottom: 8px;
+}
+
+.forecast-col .hi {
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.forecast-col .lo {
+    font-size: 0.88rem;
+    color: rgba(255,255,255,0.4);
+    margin-left: 4px;
+}
+
+@media (max-width: 600px) {
+    .forecast-grid { grid-template-columns: repeat(3, 1fr); }
+    .forecast-col:nth-child(n+4) { display: none; }
+}
+
+/* ============================================================
+   Sun & Moon Arc
+   ============================================================ */
+.sunmoon-arc { padding: 10px 0; }
+
+.arc-svg {
+    width: 100%;
+    height: 70px;
+    margin-bottom: 14px;
+}
+
+.arc-svg svg { width: 100%; height: 100%; }
+
+.arc-labels {
+    display: flex;
+    justify-content: space-between;
+}
+
+.arc-label { display: flex; flex-direction: column; gap: 2px; }
+
+.arc-label-title {
+    font-size: 0.7rem;
+    color: rgba(255,255,255,0.4);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 500;
+}
+
+.arc-label-time {
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+
+.arc-label:last-child { text-align: right; }
+
+/* ============================================================
+   Air Quality
+   ============================================================ */
+.aqi-display {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.aqi-icon {
+    width: 54px; height: 54px;
+    border-radius: 14px;
+    background: rgba(74,222,128,0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.aqi-icon svg { width: 28px; height: 28px; stroke: #4ade80; fill: none; }
+
+.aqi-value { display: flex; flex-direction: column; gap: 1px; }
+
+.aqi-status {
+    font-size: 1.3rem;
+    font-weight: 700;
+    font-family: 'Poppins', sans-serif;
+    color: #4ade80;
+}
+
+.aqi-number { font-size: 0.85rem; color: rgba(255,255,255,0.45); }
+
+.aqi-bar-track {
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, #4ade80 0%, #f1c40f 25%, #e67e22 50%, #e74c3c 75%, #9b59b6 100%);
+    overflow: hidden;
+    margin-bottom: 6px;
+}
+
+.aqi-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    background: #fff;
+    transition: width 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    position: relative;
+}
+
+.aqi-bar-fill::after {
+    content: '';
+    position: absolute;
+    right: -4px; top: -4px;
+    width: 14px; height: 14px;
+    background: #fff;
+    border-radius: 50%;
+    box-shadow: 0 0 12px rgba(255,255,255,0.5);
+}
+
+.aqi-bar-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.62rem;
+    color: rgba(255,255,255,0.25);
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+/* ============================================================
+   Charts
+   ============================================================ */
+.chart-wrap { height: 130px; }
+
+/* ============================================================
+   AI Weather Assistant
+   ============================================================ */
+.ai-section { padding: 0; border: none; overflow: hidden; border-radius: 24px; }
+
+.ai-gradient {
+    background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 50%, #6D28D9 100%);
+    border-radius: 24px;
+    padding: 28px 30px;
+}
+
+.ai-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 2px;
+}
+
+.ai-header svg { width: 22px; height: 22px; stroke: #fff; opacity: 0.85; fill: none; }
+
+.ai-header h3 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    font-family: 'Poppins', sans-serif;
+}
+
+.ai-sub {
+    font-size: 0.85rem;
+    color: rgba(255,255,255,0.5);
+    margin-bottom: 14px;
+}
+
+.ai-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.ai-chip {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 999px;
+    padding: 7px 16px;
+    font-size: 0.82rem;
+    font-family: 'Inter', sans-serif;
+    color: rgba(255,255,255,0.75);
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.ai-chip:hover {
+    background: rgba(255,255,255,0.18);
+    transform: translateY(-2px);
+}
+
+.ai-input-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(0,0,0,0.15);
+    border-radius: 999px;
+    padding: 4px 4px 4px 18px;
+    border: 1px solid rgba(255,255,255,0.06);
+}
+
+.ai-input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    padding: 10px 0;
+    font-size: 0.88rem;
+    font-family: 'Inter', sans-serif;
+    color: #fff;
+    outline: none;
+}
+
+.ai-input::placeholder { color: rgba(255,255,255,0.3); }
+
+.ai-send {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #7C3AED, #4F46E5);
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    flex-shrink: 0;
+}
+
+.ai-send:hover {
+    transform: scale(1.1);
+    box-shadow: 0 0 20px rgba(124,58,237,0.4);
+}
+
+.ai-send svg { width: 17px; height: 17px; stroke: #fff; fill: none; }
+
+.ai-response {
+    margin-top: 14px;
+    padding: 14px 18px;
+    background: rgba(0,0,0,0.15);
+    border-radius: 14px;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    border-left: 3px solid rgba(255,255,255,0.15);
+    animation: fadeUp 0.4s ease;
+}
+
+/* ============================================================
+   Footer
+   ============================================================ */
+.d-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px;
+    font-size: 0.8rem;
+    color: rgba(255,255,255,0.35);
+    border-radius: 20px;
+}
+
+.d-footer a { color: rgba(255,255,255,0.45); text-decoration: none; transition: color 0.3s; }
+.d-footer a:hover { color: #fff; }
+
+.footer-socials { display: flex; gap: 16px; }
+.footer-socials a { opacity: 0.35; transition: all 0.3s; display: flex; }
+.footer-socials a:hover { opacity: 1; transform: translateY(-3px); }
+
+/* ============================================================
+   Scrollbar
+   ============================================================ */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.15); }
+
+/* ============================================================
+   Responsive
+   ============================================================ */
+@media (max-width: 768px) {
+    .dashboard-overlay { padding: 80px 16px 36px; gap: 18px; }
+    .greeting-text { font-size: 2rem; }
+    .greeting { padding-top: 20px; }
+    .search-bar { max-width: 100%; }
+    .weather-card { max-width: 100%; padding: 24px; }
+    .wc-temp { font-size: 3rem; }
+    .wc-emoji { font-size: 3.8rem; }
+    .forecast-section, .sunmoon-section, .aqi-section, .trend-section, .rainfall-section { padding: 18px; }
+    .ai-gradient { padding: 20px; }
+    .skybunny-body { width: 38px; height: 42px; }
+    .skybunny-speech { font-size: 0.65rem; padding: 6px 10px; white-space: normal; max-width: 140px; }
+    .skybunny-accessory { font-size: 0.7rem; }
+}
+
+@media (max-width: 480px) {
+    .dashboard-overlay { padding: 70px 12px 28px; gap: 14px; }
+    .floating-header { padding: 14px 16px; }
+    .greeting-text { font-size: 1.5rem; }
+    .skybunny-body { width: 30px; height: 34px; }
+    .skybunny-speech { font-size: 0.6rem; padding: 4px 8px; max-width: 110px; }
+    .metrics-row { gap: 10px; }
+    .metric-card { padding: 14px; }
+    .metric-icon { width: 38px; height: 38px; }
+    .metric-icon svg { width: 18px; height: 18px; }
+    .metric-value { font-size: 1.1rem; }
+    .d-footer { flex-direction: column; gap: 10px; text-align: center; }
+    .wc-temp { font-size: 2.4rem; }
+    .wc-temp-unit { font-size: 1.3rem; }
+}
