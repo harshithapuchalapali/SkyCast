@@ -1,2 +1,3 @@
-# SkyCast
-SkyCast is a clean and lightweight weather forecast application that provides real-time weather data using a REST API
+<# SkyCast
+
+A weather application built using modern web technologies.
