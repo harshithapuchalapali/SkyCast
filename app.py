@@ -7,7 +7,9 @@ load_dotenv()
 
 app = Flask(__name__)
 
-API_KEY = os.environ.get('OWM_API_KEY', '6840a0cf0106fbc4ed9cecd3df61135d')
+API_KEY = os.environ.get('OWM_API_KEY')
+if not API_KEY:
+    raise RuntimeError('OWM_API_KEY environment variable is not set')
 GEO_URL = 'https://api.openweathermap.org/geo/1.0/direct'
 GEO_REV_URL = 'https://api.openweathermap.org/geo/1.0/reverse'
 WEATHER_URL = 'https://api.openweathermap.org/data/2.5/weather'
