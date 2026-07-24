@@ -4,7 +4,14 @@ const C = {
     WTHR: '/api/weather',
     MAX_RECENT: 5,
     GEO_OPT: { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 },
-    IP_LOOKUP: 'https://ipapi.co/json/'
+    IP_LOOKUP: '/api/ip-location',
+    KEY: '6840a0cf0106fbc4ed9cecd3df61135d',
+    DIR: {
+        WTHR: 'https://api.openweathermap.org/data/2.5/weather',
+        FCST: 'https://api.openweathermap.org/data/2.5/forecast',
+        GEO: 'https://api.openweathermap.org/geo/1.0/direct',
+        GEO_REV: 'https://api.openweathermap.org/geo/1.0/reverse'
+    }
 };
 
 const S = {
@@ -161,17 +168,31 @@ function updateBunnyWeather(desc, temp) {
 }
 
 async function geo(city) {
-    const r = await fetch(`${C.GEO}?q=${encodeURIComponent(city)}&limit=5`);
-    if (!r.ok) throw new Error('Unable to search.');
-    const d = await r.json();
-    if (!d.length) throw new Error(`City not found. Try adding a state/country (e.g., "${city}, Andhra Pradesh").`);
+    try{
+        const r = await fetch(`${C.GEO}?q=${encodeURIComponent(city)}&limit=5`);
+        if(r.ok){const d=await r.json();if(d.length)return d[0];}
+    }catch(_){}
+    const r=await fetch(`${C.DIR.GEO}?q=${encodeURIComponent(city)}&limit=5&appid=${C.KEY}`);
+    if(!r.ok) throw new Error('Unable to search.');
+    let d=await r.json();
+    if(!d.length){
+        const r2=await fetch(`${C.DIR.GEO}?q=${encodeURIComponent(city+',IN')}&limit=5&appid=${C.KEY}`);
+        d=await r2.json();
+    }
+    if(!d.length) throw new Error(`City not found. Try adding a state/country (e.g., "${city}, Andhra Pradesh").`);
     return d[0];
 }
 
 async function wthr(lat, lon) {
-    const r = await fetch(`${C.WTHR}?lat=${lat}&lon=${lon}`);
-    if (!r.ok) throw new Error('Weather fetch failed.');
-    return await r.json();
+    try{
+        const r=await fetch(`${C.WTHR}?lat=${lat}&lon=${lon}`);
+        if(r.ok) return await r.json();
+    }catch(_){}
+    const [curr,fcst]=await Promise.all([
+        fetch(`${C.DIR.WTHR}?lat=${lat}&lon=${lon}&appid=${C.KEY}&units=metric`).then(r=>{if(!r.ok)throw new Error('Weather fetch failed.');return r.json();}),
+        fetch(`${C.DIR.FCST}?lat=${lat}&lon=${lon}&appid=${C.KEY}&units=metric`).then(r=>{if(!r.ok)throw new Error('Forecast fetch failed.');return r.json();})
+    ]);
+    return {current:curr,forecast:fcst};
 }
 
 async function getW(city) { const g=await geo(city), w=await wthr(g.lat, g.lon); return {g,w}; }
@@ -295,7 +316,12 @@ async function processPosition(p) {
         try {
             const r=await(await fetch(`${C.GEO_REV}?lat=${lat}&lon=${lon}&limit=1`)).json();
             if(r.length&&r[0]){a.name=r[0].name;a.sys.country=r[0].country||'';a.sys.state=r[0].state||'';}
-        }catch(_){}
+        }catch(_){
+            try{
+                const r=await(await fetch(`${C.DIR.GEO_REV}?lat=${lat}&lon=${lon}&limit=1&appid=${C.KEY}`)).json();
+                if(r.length&&r[0]){a.name=r[0].name;a.sys.country=r[0].country||'';a.sys.state=r[0].state||'';}
+            }catch(_){}
+        }
         display(a);
     }catch(e){err(e.message);}
     finally{hide();}
@@ -419,9 +445,9 @@ function locate() {
     navigator.geolocation.getCurrentPosition(
         p => {try{localStorage.setItem('ll',JSON.stringify({lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy||0,ts:Date.now()}));}catch(_){}processPosition(p);},
         function(e) {
-            if(!cached){hide();}
             if(e.code===3&&!cached){ipLocate();return;}
-            if(!cached){err(e.code===1?'Location access denied. Enable location in browser settings.':'Unable to get location. Try searching for a city.');}
+            if(!cached){hide();err(e.code===1?'Location access denied. Enable location in browser settings.':'Unable to get location. Try searching for a city.');}
+            if(cached){hide();}
         },
         C.GEO_OPT
     );
@@ -431,8 +457,8 @@ async function ipLocate() {
     load();
     try{
         const r=await(await fetch(C.IP_LOOKUP,{signal:AbortSignal.timeout(5000)})).json();
-        if(r.latitude&&r.longitude){
-            processPosition({coords:{latitude:r.latitude,longitude:r.longitude,accuracy:50000}});
+        if(r.status==='success'){
+            processPosition({coords:{latitude:r.lat,longitude:r.lon,accuracy:50000}});
             return;
         }
     }catch(_){}

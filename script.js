@@ -6,7 +6,7 @@ const C = {
     FCST: 'https://api.openweathermap.org/data/2.5/forecast',
     MAX_RECENT: 5,
     GEO_OPT: { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 },
-    IP_LOOKUP: 'https://ipapi.co/json/'
+    IP_LOOKUP: 'https://ip-api.com/json/'
 };
 
 const S = {
@@ -416,7 +416,8 @@ function locate() {
         },
         function(e) {
             if(!cached&&e.code===3){ipLocate();return;}
-            if(!cached){hide();err(e.code===1?'Location access denied. Enable location in browser settings.':'Unable to get location. Try searching for a city.');}
+            if(cached){hide();return;}
+            hide();err(e.code===1?'Location access denied. Enable location in browser settings.':'Unable to get location. Try searching for a city.');
         },
         C.GEO_OPT
     );
@@ -426,8 +427,8 @@ async function ipLocate() {
     load();
     try{
         const r=await(await fetch(C.IP_LOOKUP,{signal:AbortSignal.timeout(5000)})).json();
-        if(r.latitude&&r.longitude){
-            processPos({coords:{latitude:r.latitude,longitude:r.longitude,accuracy:50000}});
+        if(r.status==='success'){
+            processPos({coords:{latitude:r.lat,longitude:r.lon,accuracy:50000}});
             return;
         }
     }catch(_){}

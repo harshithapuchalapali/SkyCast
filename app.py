@@ -43,6 +43,16 @@ def geo():
     return jsonify(data)
 
 
+@app.route('/api/ip-location')
+def ip_location():
+    try:
+        ip = request.headers.get('X-Forwarded-For', request.remote_addr)
+        resp = requests.get(f'http://ip-api.com/json/{ip}?fields=status,lat,lon,city,regionName,country,query', timeout=5)
+        return jsonify(resp.json())
+    except Exception:
+        return jsonify({'status': 'fail'}), 502
+
+
 @app.route('/api/geo-reverse')
 def geo_reverse():
     lat = request.args.get('lat')
