@@ -33,7 +33,14 @@ def geo():
     if not q:
         return jsonify({'error': 'Missing query parameter'}), 400
     resp = requests.get(GEO_URL, params={'q': q, 'limit': 5, 'appid': API_KEY}, timeout=10)
-    return jsonify(resp.json())
+    data = resp.json()
+    if not data:
+        resp2 = requests.get(GEO_URL, params={'q': f'{q},IN', 'limit': 5, 'appid': API_KEY}, timeout=10)
+        data = resp2.json()
+    if not data and q.isascii():
+        resp3 = requests.get(GEO_URL, params={'q': f'{q},Andhra Pradesh', 'limit': 5, 'appid': API_KEY}, timeout=10)
+        data = resp3.json()
+    return jsonify(data)
 
 
 @app.route('/api/geo-reverse')

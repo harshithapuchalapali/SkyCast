@@ -3,7 +3,7 @@ const C = {
     GEO_REV: '/api/geo-reverse',
     WTHR: '/api/weather',
     MAX_RECENT: 5,
-    GEO_OPT: { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+    GEO_OPT: { enableHighAccuracy: false, timeout: 20000, maximumAge: 300000 }
 };
 
 const S = {
@@ -163,7 +163,7 @@ async function geo(city) {
     const r = await fetch(`${C.GEO}?q=${encodeURIComponent(city)}&limit=5`);
     if (!r.ok) throw new Error('Unable to search.');
     const d = await r.json();
-    if (!d.length) throw new Error('City not found.');
+    if (!d.length) throw new Error(`City not found. Try adding a state/country (e.g., "${city}, Andhra Pradesh").`);
     return d[0];
 }
 
@@ -286,6 +286,20 @@ function err(m) { E.errTxt.textContent=m; E.err.classList.remove('hidden'); E.ca
 function load() { E.load.classList.remove('hidden'); E.card.classList.add('hidden'); E.err.classList.add('hidden'); }
 function hide() { E.load.classList.add('hidden'); }
 
+async function processPosition(p) {
+    try {
+        const lat=p.coords.latitude, lon=p.coords.longitude;
+        const w=await wthr(lat,lon);
+        const a=adapt(null,w);
+        try {
+            const r=await(await fetch(`${C.GEO_REV}?lat=${lat}&lon=${lon}&limit=1`)).json();
+            if(r.length&&r[0]){a.name=r[0].name;a.sys.country=r[0].country||'';a.sys.state=r[0].state||'';}
+        }catch(_){}
+        display(a);
+    }catch(e){err(e.message);}
+    finally{hide();}
+}
+
 function charts(daily) {
     if(S.chartT) S.chartT.destroy();
     if(S.chartR) S.chartR.destroy();
@@ -353,7 +367,22 @@ function renderR() {
     E.recent.innerHTML=S.recent.map(c=>`<button class="recent-tag" data-city="${c}">${c}</button>`).join('');
 }
 
-function aiQ(q) {
+async function aiQ(q) {
+    if(!S.data&&!q.toLowerCase().includes(' in ')) return 'Search for a city first!';
+    const cityMatch=q.match(/\bin\s+([a-zA-Z\s,.-]+?)(?:\?|$)/i);
+    if(cityMatch){
+        const cityName=cityMatch[1].trim();
+        try{
+            const{g,w}=await getW(cityName);
+            const d=adapt(g,w);
+            if(d.main){
+                const t=d.main.temp,desc=d.weather[0].desc,fl=d.main.feels_like,h=d.main.humidity,ws=d.wind.speed;
+                return `In ${d.name}: ${desc}, ${Math.round(t)}°C (feels ${Math.round(fl)}°C), ${h}% humidity, ${(ws*3.6).toFixed(1)} km/h wind.`;
+            }
+        }catch(e){
+            return `Could not find weather for "${cityName}". Please check the spelling or try a different city.`;
+        }
+    }
     if(!S.data) return 'Search for a city first!';
     const {main,weather,wind}=S.data;
     const t=main.temp,desc=weather[0].desc,h=main.humidity,ws=parseFloat(wind.speed),fl=main.feels_like;
@@ -367,33 +396,45 @@ function aiQ(q) {
         return `No rain expected. Sky is ${clear?'clear':'cloudy but dry'}. No umbrella needed.`;
     }
     if(ql.includes('travel')||ql.includes('good weather')){
-        if(rain||snow) return `${cap(desc)} — travel may be tricky. Drive carefully. ${Math.round(t)}°C.`;
+        if(rain||snow) return `${desc} — travel may be tricky. Drive carefully. ${Math.round(t)}°C.`;
         if(t>35) return `Hot at ${Math.round(t)}°C. Stay hydrated, avoid midday sun.`;
         if(t<5) return `Cold at ${Math.round(t)}°C. Dress warmly.`;
         if(clear) return `Perfect at ${Math.round(t)}°C with clear skies. Great day to travel!`;
         return `Decent weather at ${Math.round(t)}°C. ${cloud?'Cloudy but dry.':''}`;
     }
-    return `${cap(desc)}, ${Math.round(t)}°C (feels ${Math.round(fl)}°C), ${h}% humidity. ${rain?'Rainy — indoor day.':clear?'Beautiful — enjoy outdoors!':'Decent conditions.'}`;
+    return `${desc}, ${Math.round(t)}°C (feels ${Math.round(fl)}°C), ${h}% humidity. ${rain?'Rainy — indoor day.':clear?'Beautiful — enjoy outdoors!':'Decent conditions.'}`;
 }
 
 function locate() {
     if(!navigator.geolocation){err('Geolocation not supported.');return;}
     load();
     navigator.geolocation.getCurrentPosition(
-        async p=>{
-            try{
-                const lat=p.coords.latitude, lon=p.coords.longitude;
-                const w=await wthr(lat,lon);
-                const a=adapt(null,w);
-                try{
-                    const r=await(await fetch(`${C.GEO_REV}?lat=${lat}&lon=${lon}&limit=1`)).json();
-                    if(r.length&&r[0]){a.name=r[0].name;a.sys.country=r[0].country||'';a.sys.state=r[0].state||'';}
-                }catch(_){}
-                display(a);
-            }catch(e){err(e.message);}
-            finally{hide();}
+        p => processPosition(p),
+        function(e) {
+            let msg;
+            switch(e.code) {
+                case 1:
+                    hide();
+                    msg = 'Location access denied. Please enable location in your browser settings and try again.';
+                    break;
+                case 2:
+                    hide();
+                    msg = 'Could not detect location. Make sure GPS/WiFi is enabled, or try searching for a city.';
+                    break;
+                case 3:
+                    // Don't hide spinner - keep it visible while retrying once more
+                    navigator.geolocation.getCurrentPosition(
+                        p => processPosition(p),
+                        ()=>{hide();err('Unable to get location. Try searching for a city.');},
+                        { enableHighAccuracy: false, timeout: 30000, maximumAge: 600000 }
+                    );
+                    return;
+                default:
+                    hide();
+                    msg = 'Unable to get location. Try searching for a city instead.';
+            }
+            err(msg);
         },
-        (e)=>{hide();err(e.code===1?'Location access denied. Please enable location in your browser settings.':'Unable to get location. Try searching for a city instead.');},
         C.GEO_OPT
     );
 }
@@ -407,6 +448,43 @@ async function search(c) {
     finally{hide();}
 }
 
+async function aiQ(q) {
+    const cityMatch=q.match(/\bin\s+([a-zA-Z\s,.-]+?)(?:\?|$)/i);
+    if(cityMatch){
+        const cityName=cityMatch[1].trim();
+        try{
+            const{g,w}=await getW(cityName);
+            const d=adapt(g,w);
+            if(d.main){
+                const t=d.main.temp,desc=d.weather[0].desc,fl=d.main.feels_like,h=d.main.humidity,ws=d.wind.speed;
+                return `In ${d.name}: ${desc}, ${Math.round(t)}°C (feels ${Math.round(fl)}°C), ${h}% humidity, ${(ws*3.6).toFixed(1)} km/h wind.`;
+            }
+        }catch(e){
+            return `Could not find weather for "${cityName}". Please check the spelling or try a different city.`;
+        }
+    }
+    if(!S.data) return 'Search for a city first!';
+    const {main,weather,wind}=S.data;
+    const t=main.temp,desc=weather[0].desc,h=main.humidity,ws=parseFloat(wind.speed),fl=main.feels_like;
+    const d=desc.toLowerCase();
+    const rain=/rain|drizzle|thunder/.test(d),snow=d.includes('snow'),cloud=d.includes('cloud'),clear=d.includes('clear')||d.includes('fog');
+    const ql=q.toLowerCase();
+    if(ql.includes('rain')||ql.includes('umbrella')){
+        if(rain) return 'Yes, it\'s raining now. Definitely carry an umbrella!';
+        if(snow) return 'No rain but snowing. Wear a waterproof jacket.';
+        if(cloud&&h>70) return 'Not raining yet but high humidity suggests rain may come. Carry an umbrella just in case.';
+        return `No rain expected. Sky is ${clear?'clear':'cloudy but dry'}. No umbrella needed.`;
+    }
+    if(ql.includes('travel')||ql.includes('good weather')){
+        if(rain||snow) return `${desc} — travel may be tricky. Drive carefully. ${Math.round(t)}°C.`;
+        if(t>35) return `Hot at ${Math.round(t)}°C. Stay hydrated, avoid midday sun.`;
+        if(t<5) return `Cold at ${Math.round(t)}°C. Dress warmly.`;
+        if(clear) return `Perfect at ${Math.round(t)}°C with clear skies. Great day to travel!`;
+        return `Decent weather at ${Math.round(t)}°C. ${cloud?'Cloudy but dry.':''}`;
+    }
+    return `${desc}, ${Math.round(t)}°C (feels ${Math.round(fl)}°C), ${h}% humidity. ${rain?'Rainy — indoor day.':clear?'Beautiful — enjoy outdoors!':'Decent conditions.'}`;
+}
+
 function bind() {
     E.search.addEventListener('click',()=>search());
     E.input.addEventListener('keydown',e=>{if(e.key==='Enter')search();});
@@ -416,15 +494,15 @@ function bind() {
         if(t){E.input.value=t.dataset.city;search(t.dataset.city);}
     });
     E.chips.forEach(b=>{
-        b.addEventListener('click',()=>{
-            E.aiR.textContent=aiQ(b.dataset.question);
+        b.addEventListener('click',async ()=>{
+            E.aiR.textContent=await aiQ(b.dataset.question);
             E.aiR.classList.remove('hidden');
         });
     });
-    E.aiSend.addEventListener('click',()=>{
+    E.aiSend.addEventListener('click',async ()=>{
         const t=E.aiIn.value.trim();
         if(!t)return;
-        E.aiR.textContent=aiQ(t);
+        E.aiR.textContent=await aiQ(t);
         E.aiR.classList.remove('hidden');
         E.aiIn.value='';
     });

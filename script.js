@@ -164,8 +164,12 @@ function updateBunnyWeather(desc, temp) {
 async function geo(city) {
     const r = await fetch(`${C.GEO}?q=${encodeURIComponent(city)}&limit=5&appid=${C.KEY}`);
     if (!r.ok) throw new Error('Unable to search.');
-    const d = await r.json();
-    if (!d.length) throw new Error('City not found.');
+    let d = await r.json();
+    if (!d.length) {
+        const r2 = await fetch(`${C.GEO}?q=${encodeURIComponent(city+',IN')}&limit=5&appid=${C.KEY}`);
+        d = await r2.json();
+    }
+    if (!d.length) throw new Error(`City not found. Try adding a state/country (e.g., "${city}, Andhra Pradesh").`);
     return d[0];
 }
 
@@ -357,7 +361,21 @@ function renderR() {
     E.recent.innerHTML=S.recent.map(c=>`<button class="recent-tag" data-city="${c}">${c}</button>`).join('');
 }
 
-function aiQ(q) {
+async function aiQ(q) {
+    const cityMatch=q.match(/\bin\s+([a-zA-Z\s,.-]+?)(?:\?|$)/i);
+    if(cityMatch){
+        const cityName=cityMatch[1].trim();
+        try{
+            const{g,w}=await getW(cityName);
+            const d=adapt(g,w);
+            if(d.main){
+                const t=d.main.temp,desc=d.weather[0].desc,fl=d.main.feels_like,h=d.main.humidity,ws=d.wind.speed;
+                return `In ${d.name}: ${desc}, ${Math.round(t)}°C (feels ${Math.round(fl)}°C), ${h}% humidity, ${(ws*3.6).toFixed(1)} km/h wind.`;
+            }
+        }catch(e){
+            return `Could not find weather for "${cityName}". Please check the spelling or try a different city.`;
+        }
+    }
     if(!S.data) return 'Search for a city first!';
     const {main,weather,wind}=S.data;
     const t=main.temp,desc=weather[0].desc,h=main.humidity,ws=parseFloat(wind.speed),fl=main.feels_like;
@@ -420,15 +438,15 @@ function bind() {
         if(t){E.input.value=t.dataset.city;search(t.dataset.city);}
     });
     E.chips.forEach(b=>{
-        b.addEventListener('click',()=>{
-            E.aiR.textContent=aiQ(b.dataset.question);
+        b.addEventListener('click',async ()=>{
+            E.aiR.textContent=await aiQ(b.dataset.question);
             E.aiR.classList.remove('hidden');
         });
     });
-    E.aiSend.addEventListener('click',()=>{
+    E.aiSend.addEventListener('click',async ()=>{
         const t=E.aiIn.value.trim();
         if(!t)return;
-        E.aiR.textContent=aiQ(t);
+        E.aiR.textContent=await aiQ(t);
         E.aiR.classList.remove('hidden');
         E.aiIn.value='';
     });

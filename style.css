@@ -6,8 +6,11 @@ body {
     font-family: 'Inter', 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
     color: #fff;
     overflow-x: hidden;
+    overflow-y: auto;
     min-height: 100vh;
+    min-height: 100dvh;
     background: #020B2D;
+    -webkit-tap-highlight-color: transparent;
 }
 
 /* ============================================================
@@ -16,8 +19,10 @@ body {
 .weather-scene {
     position: fixed;
     top: 0; left: 0;
+    width: 100%;
     width: 100vw;
     height: 100vh;
+    height: 100dvh;
     z-index: 0;
     overflow: hidden;
     background: linear-gradient(135deg,
