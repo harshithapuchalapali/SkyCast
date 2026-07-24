@@ -3,7 +3,8 @@ const C = {
     GEO_REV: '/api/geo-reverse',
     WTHR: '/api/weather',
     MAX_RECENT: 5,
-    GEO_OPT: { enableHighAccuracy: false, timeout: 20000, maximumAge: 300000 }
+    GEO_OPT: { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 },
+    IP_LOOKUP: 'https://ipapi.co/json/'
 };
 
 const S = {
@@ -406,37 +407,37 @@ async function aiQ(q) {
 }
 
 function locate() {
-    if(!navigator.geolocation){err('Geolocation not supported.');return;}
+    if(!navigator.geolocation){ipLocate();return;}
     load();
+    const cached=localStorage.getItem('ll');
+    if(cached){
+        try{
+            const p=JSON.parse(cached);
+            processPosition({coords:{latitude:p.lat,longitude:p.lon,accuracy:p.acc||0}});
+        }catch(_){}
+    }
     navigator.geolocation.getCurrentPosition(
-        p => processPosition(p),
+        p => {try{localStorage.setItem('ll',JSON.stringify({lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy||0,ts:Date.now()}));}catch(_){}processPosition(p);},
         function(e) {
-            let msg;
-            switch(e.code) {
-                case 1:
-                    hide();
-                    msg = 'Location access denied. Please enable location in your browser settings and try again.';
-                    break;
-                case 2:
-                    hide();
-                    msg = 'Could not detect location. Make sure GPS/WiFi is enabled, or try searching for a city.';
-                    break;
-                case 3:
-                    // Don't hide spinner - keep it visible while retrying once more
-                    navigator.geolocation.getCurrentPosition(
-                        p => processPosition(p),
-                        ()=>{hide();err('Unable to get location. Try searching for a city.');},
-                        { enableHighAccuracy: false, timeout: 30000, maximumAge: 600000 }
-                    );
-                    return;
-                default:
-                    hide();
-                    msg = 'Unable to get location. Try searching for a city instead.';
-            }
-            err(msg);
+            if(!cached){hide();}
+            if(e.code===3&&!cached){ipLocate();return;}
+            if(!cached){err(e.code===1?'Location access denied. Enable location in browser settings.':'Unable to get location. Try searching for a city.');}
         },
         C.GEO_OPT
     );
+}
+
+async function ipLocate() {
+    load();
+    try{
+        const r=await(await fetch(C.IP_LOOKUP,{signal:AbortSignal.timeout(5000)})).json();
+        if(r.latitude&&r.longitude){
+            processPosition({coords:{latitude:r.latitude,longitude:r.longitude,accuracy:50000}});
+            return;
+        }
+    }catch(_){}
+    hide();
+    err('Unable to get location. Try searching for a city.');
 }
 
 async function search(c) {

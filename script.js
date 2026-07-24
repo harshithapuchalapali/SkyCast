@@ -5,7 +5,8 @@ const C = {
     WTHR: 'https://api.openweathermap.org/data/2.5/weather',
     FCST: 'https://api.openweathermap.org/data/2.5/forecast',
     MAX_RECENT: 5,
-    GEO_OPT: { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+    GEO_OPT: { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 },
+    IP_LOOKUP: 'https://ipapi.co/json/'
 };
 
 const S = {
@@ -399,25 +400,53 @@ async function aiQ(q) {
 }
 
 function locate() {
-    if(!navigator.geolocation){err('Geolocation not supported.');return;}
+    if(!navigator.geolocation){ipLocate();return;}
     load();
+    const cached=localStorage.getItem('ll');
+    if(cached){
+        try{
+            const p=JSON.parse(cached);
+            processPos({coords:{latitude:p.lat,longitude:p.lon,accuracy:p.acc||0}});
+        }catch(_){}
+    }
     navigator.geolocation.getCurrentPosition(
-        async p=>{
-            try{
-                const lat=p.coords.latitude, lon=p.coords.longitude;
-                const w=await wthr(lat,lon);
-                const a=adapt(null,w);
-                try{
-                    const r=await(await fetch(`${C.GEO_REV}?lat=${lat}&lon=${lon}&limit=1&appid=${C.KEY}`)).json();
-                    if(r.length&&r[0]){a.name=r[0].name;a.sys.country=r[0].country||'';a.sys.state=r[0].state||'';}
-                }catch(_){}
-                display(a);
-            }catch(e){err(e.message);}
-            finally{hide();}
+        p => {
+            try{localStorage.setItem('ll',JSON.stringify({lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy||0,ts:Date.now()}));}catch(_){}
+            processPos(p);
         },
-        (e)=>{hide();err(e.code===1?'Location access denied. Please enable location in your browser settings.':'Unable to get location. Try searching for a city instead.');},
+        function(e) {
+            if(!cached&&e.code===3){ipLocate();return;}
+            if(!cached){hide();err(e.code===1?'Location access denied. Enable location in browser settings.':'Unable to get location. Try searching for a city.');}
+        },
         C.GEO_OPT
     );
+}
+
+async function ipLocate() {
+    load();
+    try{
+        const r=await(await fetch(C.IP_LOOKUP,{signal:AbortSignal.timeout(5000)})).json();
+        if(r.latitude&&r.longitude){
+            processPos({coords:{latitude:r.latitude,longitude:r.longitude,accuracy:50000}});
+            return;
+        }
+    }catch(_){}
+    hide();
+    err('Unable to get location. Try searching for a city.');
+}
+
+async function processPos(p) {
+    try{
+        const lat=p.coords.latitude, lon=p.coords.longitude;
+        const w=await wthr(lat,lon);
+        const a=adapt(null,w);
+        try{
+            const r=await(await fetch(`${C.GEO_REV}?lat=${lat}&lon=${lon}&limit=1&appid=${C.KEY}`)).json();
+            if(r.length&&r[0]){a.name=r[0].name;a.sys.country=r[0].country||'';a.sys.state=r[0].state||'';}
+        }catch(_){}
+        display(a);
+    }catch(e){err(e.message);}
+    finally{hide();}
 }
 
 async function search(c) {
